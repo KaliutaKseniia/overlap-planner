@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Compare local time and working hours across cities. Pick a meeting time and save a calendar event.">
+  <title>Overlap · Meeting planner</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="planner.js" defer></script>
+  <script src="landscape.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="date-icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></symbol>
+    <symbol id="copy-icon" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3h.01"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="m5 15-1 5 5-1L20 8l-4-4L5 15zm8-8 4 4"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  </svg>
+  <header>
+    <nav class="wrap" aria-label="Main">
+      <div class="brand"><img src="mark.svg" width="39" height="39" alt="">Overlap</div>
+      <button class="plain" id="help"><svg><use href="#info"/></svg>How it works</button>
+      <a href="https://github.com/KaliutaKseniia/overlap-planner" target="_blank" rel="noopener">GitHub <svg><use href="#out"/></svg></a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <div class="heading">
+      <h1>Find a meeting time</h1>
+      <button id="add" class="dark"><svg><use href="#plus"/></svg>Add city</button>
+    </div>
+    <div class="toolbar">
+      <div class="date-group">
+        <button id="prev" aria-label="Previous day"><svg><use href="#arrow"/></svg></button>
+        <button id="pick"><svg><use href="#date-icon"/></svg><span id="date-label"></span></button>
+        <input id="date" type="date" aria-label="Meeting date" min="2000-01-01" max="2099-12-31" tabindex="-1">
+        <button id="next" aria-label="Next day"><svg><use href="#arrow"/></svg></button>
+      </div>
+      <button id="today" class="plain">Today</button>
+      <label class="duration">Duration
+        <select id="duration">
+          <option value="15">15 min</option>
+          <option value="30" selected>30 min</option>
+          <option value="45">45 min</option>
+          <option value="60">1 hour</option>
+          <option value="90">1 h 30 min</option>
+          <option value="120">2 hours</option>
+        </select>
+      </label>
+    </div>
+
+    <section id="board" class="panel" aria-label="City timelines">
+      <div class="row axis" aria-hidden="true">
+        <span>City &amp; hours</span>
+        <div id="ticks"></div>
+        <span>Local time</span>
+      </div>
+      <div id="cities"></div>
+      <div id="scrubber" role="slider" tabindex="0" aria-label="Meeting start time" aria-valuemin="0">
+        <div class="window"></div>
+        <div class="marker"><span id="pin"></span></div>
+      </div>
+      <div class="legend">
+        <span><i></i>Working hours</span>
+        <span id="axis-name"></span>
+      </div>
+    </section>
+
+    <section class="suggestions" aria-label="Suggested start times">
+      <div>
+        <h2 id="suggest-title">Shared start times</h2>
+        <span id="suggest-note"></span>
+      </div>
+      <div id="options"></div>
+    </section>
+
+    <section class="selection panel" aria-label="Selected meeting">
+      <div class="status-icon"><svg><use id="status-icon" href="#check"/></svg></div>
+      <div id="summary" aria-live="polite" aria-atomic="true">
+        <h2 id="meeting"></h2>
+        <p id="availability"></p>
+      </div>
+      <div class="actions">
+        <button id="copy"><svg><use href="#copy-icon"/></svg>Copy times</button>
+        <button id="save" class="dark"><svg><use href="#download"/></svg>Save calendar</button>
+      </div>
+    </section>
+    <p id="notice" role="status"></p>
+    <noscript>Enable JavaScript to compare time zones.</noscript>
+  </main>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="city-form">
+      <div class="dialog-title">
+        <h2 id="editor-title">Add city</h2>
+        <button type="button" class="plain dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>
+      </div>
+      <label>City or time zone
+        <input id="zone" required list="zones" autocomplete="off" placeholder="Search for a city" maxlength="100">
+      </label>
+      <datalist id="zones"></datalist>
+      <div class="hours">
+        <label>Work starts<select id="start"></select></label>
+        <label>Work ends<select id="end"></select></label>
+      </div>
+      <label class="base"><input type="checkbox" id="base"> Use as the timeline's base city</label>
+      <p id="editor-error" role="alert"></p>
+      <div class="actions">
+        <button id="remove" type="button" class="plain">Remove city</button>
+        <button id="submit" class="dark" type="submit">Add city</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="instructions" aria-labelledby="help-title">
+    <div class="dialog-title">
+      <h2 id="help-title">How it works</h2>
+      <button class="plain dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>
+    </div>
+    <p>Pick a date in the base city. Select a city name to change its time zone, local work hours or position as the base. For an overnight shift, set the end earlier than the start.</p>
+    <p>Each landscape illustrates local clock time. The green lines mark working hours. Drag on any timeline, or focus it and use the arrow keys in 15-minute steps.</p>
+    <p>Suggested starts fit the entire meeting into as many work schedules as possible. Hours repeat daily, including weekends. The planner does not read anyone’s calendar.</p>
+    <p>Copy the local times or save an .ics file to open in your calendar. No invitations are sent. Your cities, hours and duration are stored in this browser.</p>
+  </dialog>
+  <dialog id="manual" aria-labelledby="manual-title">
+    <div class="dialog-title">
+      <h2 id="manual-title">Copy meeting times</h2>
+      <button class="plain dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>
+    </div>
+    <textarea aria-label="Meeting times" rows="8" readonly></textarea>
+  </dialog>
+</body>
+</html>
